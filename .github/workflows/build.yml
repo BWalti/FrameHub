@@ -1,0 +1,52 @@
+name: build
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: write   # needed to create releases
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - name: Android SDK pieces
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0" >/dev/null
+      - name: Version
+        id: v
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT";
+          else echo "version=0.0.0" >> "$GITHUB_OUTPUT"; fi
+      - name: Keystore (release tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env: { KS_B64: '${{ secrets.KEYSTORE_B64 }}' }
+        run: |
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          echo "KEYSTORE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+      - name: Build
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          # No secrets on PRs/branches: sign with a throwaway key just to prove it builds.
+          if [ -z "${KEYSTORE:-}" ]; then
+            keytool -genkeypair -keystore "$RUNNER_TEMP/ci.keystore" -storepass android -keypass android -alias ci \
+              -dname CN=ci -keyalg RSA -keysize 2048 -validity 1 >/dev/null
+            export KEYSTORE="$RUNNER_TEMP/ci.keystore" KS_PASS=android KEY_PASS=android KEY_ALIAS=ci
+          fi
+          ./build.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: framehub, path: build/framehub.apk* }
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh release create "$GITHUB_REF_NAME" build/framehub.apk build/framehub.apk.sha256 --generate-notes --title "$GITHUB_REF_NAME"

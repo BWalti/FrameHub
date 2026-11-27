@@ -1,0 +1,7 @@
+build/
+local.env
+!local.env.example
+*.keystore
+*.jks
+*.idsig
+*.log
