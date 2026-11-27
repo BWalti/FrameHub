@@ -236,9 +236,9 @@ final class Immich {
   private void refreshIds(boolean landscape) throws IOException, JSONException {
     List<String> tokens = sources();
     int n = Math.max(1, tokens.size());
-    int batches = Math.max(1, 6 / n);                              // roughly 300 photos in total, shared between sources
+    int batches = Math.max(1, 18 / n);                             // roughly 900 photos in total, shared between sources
     boolean match = matchOrientation();
-    if (match) batches = 10;                                       // most photos have the wrong shape: look at more of them
+    if (match) batches = 20;                                       // most photos have the wrong shape: look at more of them
     int wantFitting = Math.max(20, 80 / n);                        // ... until enough fit this screen
     List<String> found = new ArrayList<String>();
     if (tokens.isEmpty()) randomBatches(found, null, null, batches, wantFitting, landscape);
@@ -355,17 +355,46 @@ final class Immich {
     }
     if (ids.isEmpty()) return DiskCache.randomId();
     if (queue.isEmpty() || (match && (queueLandscape == null || queueLandscape != landscape)) || (!match && queueLandscape != null)) {
-      queue.clear();
-      for (String id : ids) if (!match || fits(id, landscape)) queue.add(id);
-      Collections.shuffle(queue);
-      queueLandscape = match ? Boolean.valueOf(landscape) : null;
+      rebuildQueue(match, landscape, true);
+      if (queue.isEmpty() && !stale && !thin && now - lastShapeRefresh > 30000L) {
+        // everything we hold has been shown lately: draw a fresh sample instead of showing the same photos again
+        lastShapeRefresh = now;
+        try { refreshIds(landscape); rebuildQueue(match, landscape, true); } catch (IOException ignored) { }
+      }
+      if (queue.isEmpty()) rebuildQueue(match, landscape, false);   // nothing new anywhere (small library or offline): repeat
     }
     if (queue.isEmpty()) return null;
     for (int guard = 0; guard < 50 && !queue.isEmpty(); guard++) {
       String id = queue.remove(queue.size() - 1);
-      if (!heavySet().contains(id)) return id;
+      if (!heavySet().contains(id)) { markSeen(id); return id; }
     }
     return null;
+  }
+
+  private void rebuildQueue(boolean match, boolean landscape, boolean skipSeen) {
+    queue.clear();
+    java.util.Set<String> seen = seenSet();
+    for (String id : ids) if ((!match || fits(id, landscape)) && !(skipSeen && seen.contains(id))) queue.add(id);
+    Collections.shuffle(queue);
+    queueLandscape = match ? Boolean.valueOf(landscape) : null;
+  }
+
+  /** Photos shown recently (kept across restarts), so a fresh draw does not hand the same ones back. */
+  private static final int SEEN_MAX = 4000;
+  private java.util.LinkedHashSet<String> seen;
+  private int seenUnsaved;
+  private synchronized java.util.LinkedHashSet<String> seenSet() {
+    if (seen == null) {
+      seen = new java.util.LinkedHashSet<String>();
+      for (String id : store.get("seen_ids").split(",")) if (id.length() == 36) seen.add(id);
+    }
+    return seen;
+  }
+  private synchronized void markSeen(String id) {
+    java.util.LinkedHashSet<String> s = seenSet();
+    s.remove(id); s.add(id);                                   // moves it to the newest end
+    while (s.size() > SEEN_MAX) s.remove(s.iterator().next());
+    if (++seenUnsaved >= 20) { seenUnsaved = 0; store.put("seen_ids", android.text.TextUtils.join(",", s)); }
   }
 
   private static String editError(Http.Resp r) {
