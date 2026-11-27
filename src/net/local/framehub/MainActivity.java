@@ -47,6 +47,7 @@ public class MainActivity extends Activity {
     DiskCache.start(store);
     Watchdog.start(getApplicationContext(), store);
     Restart.arm(getApplicationContext());
+    UpdateReceiver.arm(getApplicationContext(), store);
 
     orient = new Orient(this, store);
     try { videoServer = new VideoServer(immich); } catch (java.io.IOException e) { videoServer = null; }

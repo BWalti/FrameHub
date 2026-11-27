@@ -134,7 +134,11 @@ final class Bridge {
             .put("slideSeconds", slideSeconds()).put("volume", volumePercent())
             .put("optSound", "1".equals(store.get("opt_sound"))).put("videoBase", videoServer == null ? "" : videoServer.base())
             .put("cacheReady", DiskCache.ready()).put("cacheUsedMb", DiskCache.usedBytes() / 1048576).put("cacheFiles", DiskCache.fileCount()).put("cacheLimitMb", DiskCache.limitBytes() / 1048576)
-            .put("calendarIds", store.get(Store.MS_CALENDARS)).put("brightness", currentBrightnessPercent()).put("hwRender", !"0".equals(store.get(Store.HW_RENDER))).put("hwActive", act.getWindow().getDecorView().isHardwareAccelerated()).put("hwTrip", store.get(Store.HW_TRIP)).put("optClock", "1".equals(store.get("opt_clock"))).put("optPanel", "1".equals(store.get("opt_panel")));
+            .put("calendarIds", store.get(Store.MS_CALENDARS)).put("brightness", currentBrightnessPercent()).put("autoUpdate", UpdateReceiver.enabled(store)).put("hwRender", !"0".equals(store.get(Store.HW_RENDER))).put("hwActive", act.getWindow().getDecorView().isHardwareAccelerated()).put("hwTrip", store.get(Store.HW_TRIP)).put("optClock", "1".equals(store.get("opt_clock"))).put("optPanel", "1".equals(store.get("opt_panel")));
+      case "setAutoUpdate":
+        store.put("auto_update", a.getBoolean("value") ? "1" : "0");
+        UpdateReceiver.arm(act.getApplicationContext(), store);
+        return o;
       case "updateCheck":
         return Updater.check(act);
       case "updateInstall":

@@ -3,6 +3,7 @@
     package="net.local.framehub">
 
   <uses-permission android:name="android.permission.INTERNET" />
+  <uses-permission android:name="android.permission.WAKE_LOCK" />
 
   <application
       android:label="Frame Hub"
@@ -24,6 +25,7 @@
     </activity>
     <receiver android:name=".NightReceiver" android:exported="false" />
     <receiver android:name=".Restart" android:exported="false" />
+    <receiver android:name=".UpdateReceiver" android:exported="false" />
     <!-- Off by default so installing does not bring up a Home chooser. Enable it with:
          su -c 'pm enable net.local.framehub/.Home' -->
     <activity-alias

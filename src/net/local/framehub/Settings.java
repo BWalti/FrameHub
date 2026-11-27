@@ -853,6 +853,10 @@ final class Settings extends FrameLayout {
       } });
     } });
 
+    switchRow(ug, "Update automatically", "Off by default. When on, checks GitHub once a night between 01:00 and 03:00 and installs a newer version by itself.", b("autoUpdate"), new BoolListener() { public void on(boolean v) {
+      call("setAutoUpdate", o("value", v));
+    } });
+
     heading("Power");
     LinearLayout pg = card();
     final String[] armed = { null };
