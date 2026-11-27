@@ -836,7 +836,7 @@ final class Settings extends FrameLayout {
     LinearLayout ug = card();
     final Button[] upBtn = new Button[1];
     final String[] urls = { null, null };
-    upBtn[0] = buttonRow(ug, "Frame Hub " + Updater.currentName(act), "Checks GitHub Releases for a newer version.", "Check for update", false, new View.OnClickListener() { public void onClick(View v) {
+    upBtn[0] = buttonRow(ug, "Frame Hub " + Updater.currentName(act), "Looks for a newer version on GitHub Releases.", "Check for update", false, new View.OnClickListener() { public void onClick(View v) {
       if (urls[0] != null) {
         busy(true, "Installing the update. The app restarts by itself...");
         call("updateInstall", o("apkUrl", urls[0], "shaUrl", urls[1]), new Call() { void got(JSONObject r) { busy(false); say(r.optString("error"), "err"); } });
