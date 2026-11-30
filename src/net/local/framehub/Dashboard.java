@@ -1082,9 +1082,25 @@ final class Dashboard extends FrameLayout {
     } catch (JSONException e) { fetching = false; cb.run(false); }
   }
 
+  /** Keeps the next few pictures known and downloaded, so swiping through them never waits for the network. */
+  private void topUp() {
+    int want = Math.max(1, Math.min(20, status.optInt("prefetch", 10)));
+    final int ahead = hist.size() - 1 - pos;
+    if (current == null || ahead >= want || fetching) {
+      if (current != null && ahead < want) ui.postDelayed(new Runnable() { public void run() { topUp(); } }, 300);
+      return;
+    }
+    fetchNext(new Ok() { public void run(boolean ok) {
+      if (!ok) return;
+      final String id = hist.get(hist.size() - 1).id;
+      if (!hist.get(hist.size() - 1).video) bridge.pool().execute(new Runnable() { public void run() { bridge.immich.warm(id); } });
+      topUp();
+    } });
+  }
+
   private void ensureNext(final Ok cb) {                    // make sure the picture after this one is known (and loading)
-    if (at(pos + 1) != null) { fillSlot(sn, at(pos + 1)); if (cb != null) cb.run(true); return; }
-    fetchNext(new Ok() { public void run(boolean ok) { if (ok) fillSlot(sn, at(pos + 1)); if (cb != null) cb.run(ok); } });
+    if (at(pos + 1) != null) { fillSlot(sn, at(pos + 1)); topUp(); if (cb != null) cb.run(true); return; }
+    fetchNext(new Ok() { public void run(boolean ok) { if (ok) { fillSlot(sn, at(pos + 1)); topUp(); } if (cb != null) cb.run(ok); } });
   }
 
   private void schedule() {

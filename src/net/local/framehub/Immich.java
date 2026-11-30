@@ -467,6 +467,11 @@ final class Immich {
     return r;
   }
 
+  /** Downloads a picture into the disk cache ahead of time (no-op when it is already there). */
+  void warm(String id) {
+    try { if (DiskCache.getPhoto(id) == null) thumbnail(id); } catch (Throwable ignored) { }
+  }
+
   Http.Resp thumbnail(String id) throws IOException {
     synchronized (this) { Http.Resp c = cache.get(id); if (c != null) return c; }
     Http.Resp d = DiskCache.getPhoto(id);

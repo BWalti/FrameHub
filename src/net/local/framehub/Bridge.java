@@ -83,6 +83,10 @@ final class Bridge {
     try { return Integer.parseInt(store.get("lookahead_days")); } catch (NumberFormatException e) { return 7; }
   }
 
+  private int prefetchCount() {
+    try { return Math.max(1, Math.min(20, Integer.parseInt(store.get("prefetch")))); } catch (NumberFormatException e) { return 10; }
+  }
+
   private int slideSeconds() {
     try { return Integer.parseInt(store.get(Store.SLIDE_SECONDS)); } catch (NumberFormatException e) { return 30; }
   }
@@ -131,7 +135,7 @@ final class Bridge {
             .put("sources", immich.sourcesString()).put("onlyFav", immich.onlyFavorites()).put("includeVideos", immich.includeVideos()).put("mediaMode", immich.mediaMode()).put("matchOrientation", immich.matchOrientation())
             .put("nightEnabled", Night.enabled(store)).put("nightOn", fmtMin(Night.onMin(store))).put("nightOff", fmtMin(Night.offMin(store)))
             .put("panelMode", panelMode()).put("lookaheadDays", lookaheadDays())
-            .put("slideSeconds", slideSeconds()).put("volume", volumePercent())
+            .put("slideSeconds", slideSeconds()).put("prefetch", prefetchCount()).put("volume", volumePercent())
             .put("optSound", "1".equals(store.get("opt_sound"))).put("videoBase", videoServer == null ? "" : videoServer.base())
             .put("cacheReady", DiskCache.ready()).put("cacheUsedMb", DiskCache.usedBytes() / 1048576).put("cacheFiles", DiskCache.fileCount()).put("cacheLimitMb", DiskCache.limitBytes() / 1048576)
             .put("calendarIds", store.get(Store.MS_CALENDARS)).put("brightness", currentBrightnessPercent()).put("autoUpdate", UpdateReceiver.enabled(store)).put("hwRender", !"0".equals(store.get(Store.HW_RENDER))).put("hwActive", act.getWindow().getDecorView().isHardwareAccelerated()).put("hwTrip", store.get(Store.HW_TRIP)).put("optClock", "1".equals(store.get("opt_clock"))).put("optPanel", "1".equals(store.get("opt_panel")));
@@ -187,6 +191,9 @@ final class Bridge {
         store.put(Store.SLIDE_SECONDS, String.valueOf(sec));
         return o;
       }
+      case "setPrefetch":
+        store.put("prefetch", String.valueOf(Math.max(1, Math.min(20, a.getInt("count")))));
+        return o;
       case "setVolume": {
         // The system music volume (what <video> plays on); Android keeps it between restarts itself.
         final android.media.AudioManager am = (android.media.AudioManager) act.getSystemService(Activity.AUDIO_SERVICE);

@@ -694,6 +694,8 @@ final class Settings extends FrameLayout {
     LinearLayout g = card();
     sliderRow(g, "Photo duration", SLIDE_STEPS.length - 1, nearest(SLIDE_STEPS, i("slideSeconds", 30)), new Fmt() { public String f(int p) { return secText(SLIDE_STEPS[p]); } },
         new SeekAdapter() { void stopped(int p) { put("slideSeconds", SLIDE_STEPS[p]); call("setSlide", o("seconds", SLIDE_STEPS[p])); } });
+    sliderRow(g, "Preload photos", 19, i("prefetch", 10) - 1, new Fmt() { public String f(int p) { return (p + 1) + " ahead"; } },
+        new SeekAdapter() { void stopped(int p) { put("prefetch", p + 1); call("setPrefetch", o("count", p + 1)); } });
     switchRow(g, "Play video sound", "Videos always play to their end", b("optSound"), new BoolListener() { public void on(boolean v) { put("optSound", v); call("setOption", o("name", "sound", "value", v)); } });
     sliderRow(g, "Volume", 100, i("volume", 50), new Fmt() { public String f(int p) { return p + "%"; } }, new SeekAdapter() {
       private long last;
