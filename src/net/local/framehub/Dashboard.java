@@ -130,7 +130,7 @@ final class Dashboard extends FrameLayout {
   private final List<Item> hist = new ArrayList<Item>();
   private int pos = -1;
   private Item current;
-  private boolean animating, fetching, dragging, favState, delArmed, hasEvents, running;
+  private boolean animating, fetching, dragging, favState, delArmed, hasEvents, running, agendaOpen;
   private Boolean viewerLandscape;
   private final Map<String, JSONObject> infoCache = new HashMap<String, JSONObject>();
   private final Map<String, Boolean> skipped = new HashMap<String, Boolean>();
@@ -216,6 +216,7 @@ final class Dashboard extends FrameLayout {
     sideDate.setPadding(Ui.dp(14), 0, 0, 0);
     head.addView(sideTime); head.addView(sideDate);
     head.setTag("head");
+    head.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { agendaOpen = !agendaOpen; layout(); } });   // tap the clock: fold the entries in or out
     side.addView(head);
     agendaBox = new LinearLayout(act);
     agendaBox.setOrientation(LinearLayout.VERTICAL);
@@ -455,6 +456,7 @@ final class Dashboard extends FrameLayout {
     Ui.gone(side, !panelOn);
     ((View) sideTime.getParent()).setVisibility(clock ? VISIBLE : GONE);
     ((LinearLayout.LayoutParams) agendaBox.getLayoutParams()).topMargin = clock ? Ui.dp(12) : 0;
+    Ui.gone(agendaBox, clock && !agendaOpen);                  // minimized: only the clock, until it is tapped
     Ui.gone(pill, !(clock && !panelOn && bar.getVisibility() != VISIBLE));
   }
 
