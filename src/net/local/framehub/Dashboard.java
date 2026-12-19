@@ -857,7 +857,7 @@ final class Dashboard extends FrameLayout {
     vp = null;
     try { video.stopPlayback(); } catch (Exception ignored) { }
     video.setOnCompletionListener(null); video.setOnErrorListener(null); video.setOnPreparedListener(null); video.setOnInfoListener(null);
-    ui.removeCallbacks(showVideo);
+    ui.removeCallbacks(showVideo); ui.removeCallbacks(watchdog); watchItem = null;
     video.setAlpha(0f);
     video.setVisibility(INVISIBLE);
   }
@@ -898,7 +898,44 @@ final class Dashboard extends FrameLayout {
     } });
     video.setVideoURI(Uri.parse(base + item.id));
     video.start();
+    watchStart(item, 0);
   }
+
+  /**
+   * Self-healing for a clip that sits there as a still picture. A tap cures it because showing the controls forces
+   * a relayout and redraw of the window, which wakes the video surface up. So: if the clip is not playing a moment
+   * after start, do the same nudge ourselves; if that does not help, restart the player once; then give up and move on.
+   */
+  private void watchStart(final Item item, final int attempt) {
+    ui.removeCallbacks(watchdog);
+    watchItem = item; watchAttempt = attempt;
+    ui.postDelayed(watchdog, attempt == 0 ? 2500 : 4000);
+  }
+
+  private Item watchItem; private int watchAttempt;
+  private final Runnable watchdog = new Runnable() { public void run() {
+    Item item = watchItem;
+    if (item == null || current != item || !running || frozen()) return;
+    boolean playing = false, prepared = vp != null;
+    try { playing = video.isPlaying() && video.getCurrentPosition() > 0; } catch (IllegalStateException ignored) { }
+    if (playing) { video.setAlpha(1f); return; }          // fine (reveal it in case the first-frame signal was missed)
+    String base = s("videoBase");
+    if (watchAttempt == 0) {                               // 1st: nudge the surface the way a tap does
+      video.setAlpha(1f);
+      video.requestLayout(); video.invalidate(); invalidate();
+      if (prepared) { try { video.start(); } catch (IllegalStateException ignored) { } }
+      watchStart(item, 1);
+    } else if (watchAttempt == 1 && !base.isEmpty()) {     // 2nd: restart the player once
+      video.stopPlayback();
+      video.setAlpha(0f); video.setVisibility(VISIBLE);
+      video.setVideoURI(Uri.parse(base + item.id));
+      video.start();
+      video.requestLayout();
+      watchStart(item, 2);
+    } else {                                               // still nothing: do not leave a frozen picture on screen
+      ui.removeCallbacks(autoStep); ui.postDelayed(autoStep, 1000);
+    }
+  } };
 
   private void skipHeavy(Item item) {                       // too big or too slow for this frame: remember it and move on
     if (item == null || skipped.containsKey(item.id)) return;
